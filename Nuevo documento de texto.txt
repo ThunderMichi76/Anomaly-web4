@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ANOMALIA — Calistenia (App)</title>
+<style>
+  :root{
+    --bg:#071019; --card:#0f1720; --muted:#9fb0bd; --accent:#ff4757; --glass: rgba(255,255,255,0.04);
+    --glass-2: rgba(255,255,255,0.02);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial;color:#fff;background:linear-gradient(180deg,#061018 0%,#071019 100%);}
+  .app{max-width:1100px;margin:12px auto;padding:16px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand{display:flex;flex-direction:column}
+  .title{font-size:22px;font-weight:900;letter-spacing:4px}
+  .subtitle{font-size:12px;color:var(--muted)}
+  .topBtns{display:flex;gap:8px}
+  .btn{background:var(--accent);border:none;color:white;padding:8px 12px;border-radius:12px;font-weight:700;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+  nav{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  nav button{background:transparent;border:none;color:var(--muted);padding:8px 12px;border-radius:12px;cursor:pointer}
+  nav button.active{background:rgba(255,255,255,0.03);color:#fff}
+  main{margin-top:12px;min-height:520px}
+  .card{background:linear-gradient(180deg,var(--glass-2), rgba(255,255,255,0.01));padding:12px;border-radius:14px;border:1px solid var(--glass);margin-bottom:12px}
+  .grid2{display:grid;grid-template-columns:1fr 360px;gap:12px}
+  .col-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .row{display:flex;gap:8px}
+  .routineChip{background:rgba(255,255,255,0.03);padding:6px;border-radius:10px;margin-top:6px;font-size:13px;cursor:pointer}
+  .skill-levels{display:flex;gap:6px}
+  .dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,0.06)}
+  .dot.on{background:var(--accent)}
+  .avatar{width:88px;height:88px;border-radius:16px;background:linear-gradient(180deg,#0f1114,#0b0f12);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:28px}
+  input,select,textarea{padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:white;width:100%}
+  table{width:100%;border-collapse:collapse;margin-top:10px}
+  th,td{border-bottom:1px solid rgba(255,255,255,0.04);padding:8px;text-align:left}
+  .small{font-size:13px;color:var(--muted)}
+  .muted{color:var(--muted)}
+  .logo-svg{width:64px;height:64px}
+  .center{text-align:center}
+  .hidden{display:none}
+  /* modal */
+  .modalWrap{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.6);z-index:9999}
+  .modal{width:720px;max-width:94%;background:linear-gradient(180deg,#0b0c0e,#0f1214);padding:18px;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,0.6)}
+  /* responsive */
+  @media (max-width:920px){ .grid2{grid-template-columns:1fr} .col-3{grid-template-columns:repeat(2,1fr)} .title{font-size:20px} .logo-svg{width:56px;height:56px} }
+  @media (max-width:520px){ .col-3{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="app" id="appRoot">
+  <header>
+    <div class="brand" style="display:flex;align-items:center;gap:12px">
+      <!-- inline logo -->
+      <svg class="logo-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0%" stop-color="#ff7b50"/><stop offset="100%" stop-color="#ff4757"/></linearGradient></defs>
+        <rect width="100" height="100" rx="18" fill="#071018"/>
+        <path d="M28 72 L40 30 L50 44 L62 28 L72 58" stroke="url(#g1)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="48" cy="20" r="6" fill="url(#g1)"/>
+      </svg>
+      <div>
+        <div class="title">ANOMALIA</div>
+        <div class="subtitle">Calistenia — aprende, progresa, domina</div>
+      </div>
+    </div>
+    <div class="topBtns">
+      <button id="btnProfile" class="btn ghost">Perfil</button>
+      <button id="btnLogin" class="btn">Login</button>
+    </div>
+  </header>
+
+  <nav id="mainNav">
+    <button class="active" data-view="inicio">Inicio</button>
+    <button data-view="progs">Progresiones</button>
+    <button data-view="library">Biblioteca</button>
+    <button data-view="avatar">Avatar</button>
+    <button data-view="smart">Rutinas Inteligentes</button>
+    <button data-view="guided">Entreno Guiado</button>
+    <button data-view="timers">Cronos</button>
+    <button data-view="planner">Planificador</button>
+    <button data-view="gamify">Gamificación</button>
+    <button data-view="history">Historial</button>
+    <button data-view="test">Test nivel</button>
+  </nav>
+
+  <main id="mainContent"></main>
+</div>
+
+<!-- modal area -->
+<div id="modalWrap" class="modalWrap" role="dialog" aria-hidden="true">
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<script>
+/* --------------- App state & helpers --------------- */
+const RANKS = ['bronce','plata','oro','diamante','platino','elite','maestro','leyenda','dios de la calistenia','Imbencible','Anomalia'];
+const EXERCISES = [
+  {id:'pull',name:'Dominadas (Pull-up)',gif:'💪',muscles:['espalda','bíceps'],desc:'Tira hasta la barra con pecho alto. Evita balanceo.',tips:['Retracción escapular','Barra al pecho'],'variations:['Negativas','Asistida','Isométrica']},
+  {id:'chin',name:'Chin-Ups',gif:'🔁',muscles:['bíceps','espalda'],desc:'Agarre supino, más enfoque en bíceps.',tips:['Codo cerca','Respira fuerte'],'variations':['Asistida','Full Chin']},
+  {id:'push',name:'Flexiones',gif:'👉',muscles:['pecho','tríceps'],desc:'Cuerpo recto, baja hasta 90º.',tips:['Hombros no colapsen','Core activo'],'variations':['Rodillas','Declinada','Archer']},
+  {id:'diamond',name:'Flexiones Diamante',gif:'♦️',muscles:['tríceps','pecho'],desc:'Manos juntas, trabaja tríceps.',tips:['Codo pegado','control'],'variations':['Negativa','Paralelas']},
+  {id:'dips',name:'Fondos (Dips)',gif:'⚫',muscles:['pecho','tríceps','hombros'],desc:'Inclina torso para pecho, recto para más tríceps.',tips:['Hombros atrás','control'],'variations':['Anillas','Paralelas']},
+  {id:'plank',name:'Plank',gif:'🧱',muscles:['core'],desc:'Mantén línea recta; no hundas caderas.',tips:['Respira','glúteos apretados'],'variations':['Side Plank','Extended']},
+  {id:'hand',name:'Handstand (pared)',gif:'🤸',muscles:['hombros','core'],desc:'Apóyate en pared, caviar body line.',tips:['mirada entre manos','empezar junto a pared'],'variations':['Wall Hold','Kick Up']},
+  {id:'l-sit',name:'L-sit',gif:'🔺',muscles:['core','flexores cadera'],desc:'Piernas extendidas y cuerpo estable.',tips:['hombros empujados','piernas rectas'],'variations':['Tuck L-sit','One leg L-sit']},
+  {id:'pike',name:'Pike Push-up',gif:'🦅',muscles:['hombros'],desc:'Simula press vertical con inclinación.',tips:['cadera alta','cabeza al suelo'],'variations':['Elevado','Handstand Push-up Progression']},
+  {id:'squat',name:'Sentadilla (Bodyweight)',gif:'🏋️',muscles:['piernas'],desc:'Rodillas alineadas, baja controlado.',tips:['empujar con talones','espalda neutra'],'variations':['Pistol Progression','jump squat']},
+  {id:'muscle',name:'Muscle-Up (progresión)',gif:'🔥',muscles:['espalda','pecho','brazos'],desc:'Transición de pull a dip en barra.',tips:['tirón explosivo','cadera arriba'],'variations':['Pull over','Transition drills']},
+  {id:'burpee',name:'Burpees',gif:'⚡',muscles:['full body'],desc:'Explosivo, combina push y salto.',tips:['flujo continuo','respira'],'variations':['Half burpee','Burpee tuck jump']},
+  // puedes añadir más
+];
+
+const ROUTINES_PRESET = [
+  {nombre:'Brazos Avanzado',zone:'brazos',ejercicios:[{name:'Flexiones diamante',reps:12,series:3,descanso:60},{name:'Fondos en paralelas',reps:10,series:3,descanso:60},{name:'Flexiones normales',reps:15,series:3,descanso:60}]},
+  {nombre:'Espalda Fuerte',zone:'espalda',ejercicios:[{name:'Pull-Ups',reps:6,series:3,descanso:90},{name:'Chin-Ups',reps:6,series:3,descanso:90},{name:'Inverted Rows',reps:12,series:3,descanso:60}]},
+  {nombre:'Core Trabajo',zone:'core',ejercicios:[{name:'Plank',reps:60,series:3,descanso:60},{name:'Hollow Hold',reps:40,series:3,descanso:60},{name:'Leg Raises',reps:15,series:3,descanso:45}]},
+  {nombre:'Full Body Explosivo',zone:'full',ejercicios:[{name:'Burpees',reps:12,series:3,descanso:60},{name:'Muscle-Ups (progr)',reps:5,series:3,descanso:90},{name:'Dips',reps:12,series:3,descanso:60}]}
+];
+
+// state persisted to localStorage
+let state = {
+  user: localStorage.getItem('anomaly_user') || 'Invitado',
+  creds: JSON.parse(localStorage.getItem('anomaly_creds') || '{}'),
+  users: JSON.parse(localStorage.getItem('anomaly_users') || '{}'), // structure per user
+  skills: JSON.parse(localStorage.getItem('anomaly_skills') || '{}'),
+  badges: JSON.parse(localStorage.getItem('anomaly_badges') || '{}'),
+  sessions: JSON.parse(localStorage.getItem('anomaly_history') || '[]'),
+  planner: JSON.parse(localStorage.getItem('anomaly_planner') || '{}')
+};
+
+function persist(){
+  localStorage.setItem('anomaly_creds', JSON.stringify(state.creds));
+  localStorage.setItem('anomaly_users', JSON.stringify(state.users));
+  localStorage.setItem('anomaly_skills', JSON.stringify(state.skills));
+  localStorage.setItem('anomaly_badges', JSON.stringify(state.badges));
+  localStorage.setItem('anomaly_history', JSON.stringify(state.sessions));
+  localStorage.setItem('anomaly_planner', JSON.stringify(state.planner));
+}
+
+// utility
+function $(id){ return document.getElementById(id); }
+function formatTimeMs(ms){ const s = Math.floor(ms/1000); const mm = Math.floor(s/60); const ss = s%60; return `${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`; }
+function showModal(title, html){
+  const wrap = $('modalWrap'); const box = $('modalBox');
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:800">${title}</div><div><button class="btn ghost" id="modalClose">Cerrar</button></div></div><div style="margin-top:10px">${html}</div>`;
+  wrap.style.display='flex'; wrap.setAttribute('aria-hidden','false');
+  $('modalClose').addEventListener('click', ()=>{ wrap.style.display='none'; wrap.setAttribute('aria-hidden','true'); });
+}
+function closeModal(){ $('modalWrap').style.display='none'; $('modalWrap').setAttribute('aria-hidden','true'); }
+
+// navigation wiring
+document.getElementById('mainNav').addEventListener('click', (e)=>{
+  const b = e.target.closest('button'); if(!b) return; document.querySelectorAll('#mainNav button').forEach(x=>x.classList.remove('active')); b.classList.add('active');
+  renderView(b.dataset.view);
+});
+
+// header actions
+$('btnLogin').addEventListener('click', ()=> openLoginModal());
+$('btnProfile').addEventListener('click', ()=> showProfile());
+
+// initialize demo account if none
+if(!state.users['demo']){
+  const u = { reps: {}, rutinas: {}, recommended:null };
+  EXERCISES.forEach(ex=> u.reps[ex.id]=0);
+  ROUTINES_PRESET.forEach(r=> u.rutinas[r.nombre]=0);
+  state.users['demo']=u; state.creds['demo']='demo';
+  persist();
+}
+
+/* ------------------------------ Views ------------------------------ */
+
+function renderView(view){
+  switch(view){
+    case 'inicio': renderInicio(); break;
+    case 'progs': renderProgs(); break;
+    case 'library': renderLibrary(); break;
+    case 'avatar': renderAvatar(); break;
+    case 'smart': renderSmartRoutines(); break;
+    case 'guided': renderGuided(); break;
+    case 'timers': renderTimers(); break;
+    case 'planner': renderPlanner(); break;
+    case 'gamify': renderGamify(); break;
+    case 'history': renderHistory(); break;
+    case 'test': renderTest(); break;
+    default: renderInicio();
+  }
+}
+
+/* ---------------- START: Inicio ---------------- */
+function renderInicio(){
+  const user = state.user || 'Invitado';
+  const score = calcUserScore(user);
+  const rank = scoreToRank(score);
+  const planned = nextPlanned(user) || 'Sin plan';
+  const minutesThisWeek = weeklyMinutes(user);
+  const html = `
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-weight:900;font-size:18px">Bienvenido, ${user}</div>
+        <div class="small">Rango: <strong>${rank}</strong> · Puntuación: ${score}</div>
+        <div class="small" style="margin-top:6px">Siguiente plan hoy: <span class="badge">${planned}</span></div>
+      </div>
+      <div style="text-align:right">
+        <div class="avatar">${(user||'U')[0]}</div>
+        <div class="small" style="margin-top:8px">Tiempo esta semana: <strong>${minutesThisWeek} min</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <div class="card">
+        <div style="font-weight:800">Accesos rápidos</div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn" onclick="renderSmartRoutines()">Generar Rutina</button>
+          <button class="btn ghost" onclick="renderGuided()">Entreno Guiado</button>
+          <button class="btn" onclick="renderTimers()">Cronos</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:800">Rutinas destacadas</div>
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
+          ${ROUTINES_PRESET.map(r=>`<div class="routineChip" onclick="viewRoutine('${encodeURIComponent(r.nombre)}')">${r.nombre}</div>`).join('')}
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:800">Aprende hoy</div>
+        <div class="small" style="margin-top:8px">Ejercicio recomendado:</div>
+        <div style="margin-top:8px">${EXERCISES[0].gif} <strong>${EXERCISES[0].name}</strong><div class="small" style="margin-top:6px">${EXERCISES[0].desc}</div><div style="margin-top:8px"><button class="btn ghost" onclick="showExercise('${EXERCISES[0].id}')">Ver detalles</button></div></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:800">Tu progreso</div>
+          <div class="small">Rango: <strong>${rank}</strong></div>
+        </div>
+        <div style="margin-top:12px">
+          <div class="small">Habilidades registradas: <strong>${Object.keys(state.skills || {}).length}</strong></div>
+          <div class="small" style="margin-top:8px">Insignias: <strong>${Object.keys(state.badges || {}).length}</strong></div>
+          <div style="margin-top:12px"><button class="btn" onclick="renderProgs()">Ver progresiones</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:800">Avatar</div>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:8px">
+          <div class="avatar">${(state.user||'I')[0]}</div>
+          <div>
+            <div class="small">Evoluciona con tus sesiones</div>
+            <div style="margin-top:8px"><button class="btn" onclick="renderAvatar()">Ir al avatar</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:800">Anomalia</div>
+        <div class="small" style="margin-top:8px">Consejo: registra 3 sesiones seguidas para desbloquear una insignia misteriosa.</div>
+      </div>
+
+    </div>
+  </div>
+  `;
+  $('mainContent').innerHTML = html;
+}
+/* ---------------- END: Inicio ---------------- */
+
+/* ---------------- Progressions / Ranks UI ---------------- */
+function renderProgs(){
+  const meta = {
+    Pullup: ['Negativas','Asistida','Full Pull-up','Explosiva','Typewriter','One-arm'],
+    Pushup: ['Rodillas','Estricta','Declinada','Archer','Pseudo Planche','Planche'],
+    Handstand: ['Wall hold','Kick-up','Freestanding short','Freestanding 30s','Freestanding 60s']
+  };
+  let html = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:800">Progresiones</div><div class="small">Sigue la escalera - sube de nivel cuando estés listo</div></div><div class="small">Usuario: <strong>${state.user}</strong></div></div>`;
+  html += `<div style="margin-top:12px" class="col-3">`;
+  for(const k in meta){
+    const lv = (state.skills && state.skills[k]) ? state.skills[k] : 0;
+    html += `<div class="card"><div style="font-weight:800">${k}</div><div class="small" style="margin-top:6px">Nivel: ${lv} / ${meta[k].length-1}</div>`;
+    html += `<div style="margin-top:8px" class="skill-levels">`;
+    for(let i=0;i<meta[k].length;i++) html += `<div class="dot ${i<=lv? 'on':''}" title="${meta[k][i]}"></div>`;
+    html += `</div><div class="small" style="margin-top:8px">${meta[k][Math.min(lv,meta[k].length-1)]}</div>`;
+    html += `<div style="margin-top:10px"><button class="btn" onclick="attemptLevelUp('${k}')">Intentar siguiente</button></div></div>`;
+  }
+  html += `</div></div>`;
+  $('mainContent').innerHTML = html;
+}
+function attemptLevelUp(skill){
+  if(!confirm(`¿Has practicado y conseguido el requisito para subir en ${skill}?`)) return;
+  state.skills[skill] = (state.skills[skill]||0) + 1;
+  persist();
+  alert(`¡Nivel subido en ${skill}!`);
+  renderProgs();
+}
+
+/* ---------------- Library (exercises) ---------------- */
+function renderLibrary(){
+  let html = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:800">Biblioteca de ejercicios</div><div class="small">Imágenes, variaciones y cues</div></div><div class="small muted">${EXERCISES.length} ejercicios</div></div><div style="margin-top:12px">`;
+  EXERCISES.forEach(ex=>{
+    html += `<div class="card" style="display:flex;gap:12px;align-items:center"><div style="font-size:36px">${ex.gif}</div><div style="flex:1"><div style="font-weight:800">${ex.name}</div><div class="small">${ex.muscles.join(', ')}</div><div class="small" style="margin-top:6px">${ex.desc}</div><div style="margin-top:8px;display:flex;gap:8px"><button class="btn ghost" onclick="showExercise('${ex.id}')">Ver</button><button class="btn" onclick="addToRoutine('${ex.name}')">Añadir a Rutina</button></div></div></div>`;
+  });
+  html += `</div></div>`;
+  $('mainContent').innerHTML = html;
+}
+function showExercise(id){
+  const ex = EXERCISES.find(e=>e.id===id); if(!ex) return;
+  const html = `<div style="display:flex;gap:12px;align-items:flex-start"><div style="font-size:48px">${ex.gif}</div><div style="flex:1"><div style="font-weight:900">${ex.name}</div><div class="small" style="margin-top:6px">${ex.desc}</div><div class="small" style="margin-top:6px"><strong>Músculos:</strong> ${ex.muscles.join(', ')}</div><div style="margin-top:8px" class="small"><strong>Consejos:</strong> ${ex.tips.join(' · ')}</div><div style="margin-top:8px" class="small"><strong>Variaciones:</strong> ${ex.variations.join(', ')}</div><div style="margin-top:12px"><button class="btn" onclick="addToRoutine('${ex.name}')">Añadir a rutina</button></div></div></div>`;
+  showModal(ex.name, html);
+}
+function addToRoutine(name){
+  // simple assign to planner today for current user
+  const user = state.user || 'Invitado';
+  const iso = new Date().toISOString().slice(0,10);
+  if(!state.planner[user]) state.planner[user] = {};
+  state.planner[user][iso] = (state.planner[user][iso]||'') + (state.planner[user][iso] ? `; ${name}` : name);
+  persist();
+  alert(`Añadido ${name} al plan de hoy (${iso})`);
+}
+
+/* ---------------- Avatar ---------------- */
+function renderAvatar(){
+  const totalSessions = state.sessions.filter(s=>s.user===state.user).length;
+  const stage = totalSessions < 5 ? 'Rookie' : totalSessions < 20 ? 'Athlete' : totalSessions < 50 ? 'Warrior' : 'Master';
+  const html = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:800">Tu Avatar</div><div class="small">Evoluciona con tus sesiones y logros</div></div><div class="avatar">${(state.user||'I')[0]}</div></div>
+    <div style="margin-top:12px" class="small">Estado: <strong>${stage}</strong></div>
+    <div style="margin-top:12px"><button class="btn" onclick="simulateSession()">Simular sesión (para pruebas)</button></div>
+    <div style="margin-top:12px" class="small">Sesiones totales: ${totalSessions}</div>
+  </div>`;
+  $('mainContent').innerHTML = html;
+}
+function simulateSession(){
+  state.sessions.push({user:state.user,type:'sim',duration:25,ts:Date.now()});
+  persist();
+  alert('Sesión simulada guardada');
+  renderAvatar();
+}
+
+/* ---------------- Smart routine generator (like before, improved) ---------------- */
+function renderSmartRoutines(){
+  const html = `<div class="card"><div style="font-weight:800">Generador inteligente de rutinas</div><div class="small" style="margin-top:6px">Elige objetivo, tiempo y equipo</div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <select id="sr_goal"><option value="fuerza">Fuerza</option><option value="skill">Skills</option><option value="quemar">Quemar grasa</option></select>
+      <select id="sr_time"><option value="20">20 min</option><option value="30" selected>30 min</option><option value="45">45 min</option></select>
+      <select id="sr_equip"><option value="body">Solo cuerpo</option><option value="bar">Barra</option><option value="park">Parque / barras</option></select>
+    </div>
+    <div style="margin-top:10px"><button class="btn" onclick="generateSmart()">Generar rutina</button></div>
+    <div id="autoRoutineUI" style="margin-top:12px"></div>
+  </div>`;
+  $('mainContent').innerHTML = html;
+}
+function generateSmart(){
+  const goal = $('sr_goal').value; const time = Number($('sr_time').value); const equip = $('sr_equip').value;
+  // heuristic: number of exercises depends on time
+  const exCount = time <=20 ? 3 : time <=30 ? 4 : 5;
+  const pool = EXERCISES.slice(); // shallow copy
+  // score-based; shuffle
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  // pick exercises matching goal best-effort
+  const routine = [];
+  if(goal==='fuerza'){
+    // prefer pull/push/dips/pike
+    routine.push(...pool.filter(p=>/Pull|Dominadas|Flexiones|Dips|Pike/i.test(p.name)).slice(0,exCount));
+  } else if(goal==='skill'){
+    routine.push(...pool.filter(p=>/Handstand|L-sit|Muscle|isom/i.test(p.name)).slice(0,exCount));
+  } else {
+    routine.push(...pool.slice(0,exCount));
+  }
+  // fallback if not enough
+  while(routine.length < exCount) routine.push(pool[routine.length % pool.length]);
+  renderRoutineUI(routine.map(e=>({name:e.name,reps: (goal==='skill'? 'drills 3x' : 'AMRAP 40s'),series:3})), time);
+}
+function renderRoutineUI(list, time){
+  const container = $('autoRoutineUI');
+  let html = `<div style="font-weight:800">Rutina generada — ${time} min</div>`;
+  html += `<div style="margin-top:8px">`;
+  list.forEach((item, idx)=>{
+    html += `<div class="card" style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:800">${idx+1}. ${item.name}</div><div class="small">Series: ${item.series} · ${item.reps}</div></div><div><button class="btn" onclick="startGuidedRoutine(${idx})">Comenzar</button></div></div>`;
+  });
+  html += `</div><div style="margin-top:8px"><button class="btn ghost" onclick="saveRoutineGenerated()">Guardar esta rutina</button></div>`;
+  container.innerHTML = html;
+}
+function saveRoutineGenerated(){
+  // save last generated routine to user's presets
+  alert('Rutina guardada en tus rutinas (simulado).');
+}
+
+/* ---------------- Guided training (guiado) ---------------- */
+let GUIDE = {running:false,steps:[],idx:0,interval:null};
+function renderGuided(){
+  const html = `<div class="card"><div style="font-weight:800">Entrenamiento Guiado</div><div class="small" style="margin-top:6px">Elige una rutina y la app te llevará por series con audio y vibración</div>
+    <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px">
+      ${ROUTINES_PRESET.map(r=>`<button class="btn ghost" onclick="startGuidedPreset('${encodeURIComponent(r.nombre)}')">${r.nombre}</button>`).join('')}
+    </div>
+    <div id="guidedArea" style="margin-top:12px"></div>
+  </div>`;
+  $('mainContent').innerHTML = html;
+}
+function startGuidedPreset(enc){
+  const name = decodeURIComponent(enc);
+  const r = ROUTINES_PRESET.find(x=>x.nombre===name); if(!r) return alert('No encontrada');
+  GUIDE.running = true; GUIDE.steps = [];
+  r.ejercicios.forEach(ex=>{
+    for(let s=0;s<ex.series;s++) GUIDE.steps.push({text:`${ex.name} — Serie ${s+1}: ${ex.reps} reps`,rest:ex.descanso});
+  });
+  GUIDE.idx = 0; renderGuideStep();
+}
+function renderGuideStep(){
+  if(!GUIDE.running) return;
+  const s = GUIDE.steps[GUIDE.idx];
+  const area = $('guidedArea');
+  area.innerHTML = `<div class="card"><div style="font-weight:800">${s.text}</div><div class="small" style="margin-top:6px">Descanso: ${s.rest}s</div><div style="margin-top:10px;display:flex;gap:8px"><button class="btn" id="doneBtn">Completé</button><button class="btn ghost" id="stopBtn">Detener</button></div><div id="cdDisp" class="small" style="margin-top:8px"></div></div>`;
+  speak(s.text); vibrate(200);
+  $('doneBtn').addEventListener('click', ()=>{
+    recordSession('routine_piece', s.rest);
+    GUIDE.idx++;
+    if(GUIDE.idx >= GUIDE.steps.length){
+      notify('Entrenamiento completado 🎉'); GUIDE.running=false; $('guidedArea').innerHTML = `<div class="small">Entrenamiento finalizado 🎉</div>`;
+    } else {
+      countdownThenNext(s.rest);
+    }
+  });
+  $('stopBtn').addEventListener('click', ()=>{ GUIDE.running=false; $('guidedArea').innerHTML=''; notify('Guiado detenido'); });
+}
+function countdownThenNext(sec){
+  let left = sec; const cd = $('cdDisp'); if(cd) cd.innerText = `Descanso: ${left}s`;
+  GUIDE.interval = setInterval(()=>{
+    left--; if(cd) cd.innerText = `Descanso: ${left}s`;
+    if(left<=0){ clearInterval(GUIDE.interval); GUIDE.interval=null; notify('Siguiente'); renderGuideStep(); }
+  },1000);
+}
+
+/* ---------------- Timers (EMOM/AMRAP/general) ---------------- */
+let TIMER = {sw:null,swElapsed:0,emom:null,amrap:null,premium:null};
+
+function renderTimers(){
+  const html = `<div class="card"><div style="font-weight:800">Temporizadores</div>
+    <div style="display:flex;gap:12px;margin-top:8px">
+      <div style="flex:1">
+        <div class="small">Cronómetro</div>
+        <div id="swDisp" class="timerBig">00:00</div>
+        <div style="display:flex;gap:8px"><button class="btn" id="swStart">Iniciar</button><button class="btn ghost" id="swStop">Pausar</button><button class="btn ghost" id="swReset">Reset</button></div>
+      </div>
+      <div style="width:320px">
+        <div class="small">EMOM / AMRAP</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="emomVal" type="number" value="60" /> <input id="amrapVal" type="number" value="300" />
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="startEmom">Iniciar EMOM</button><button class="btn ghost" id="stopEmom">Parar EMOM</button></div>
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="startAmrap">Iniciar AMRAP</button><button class="btn ghost" id="stopAmrap">Parar AMRAP</button></div>
+        <div id="emamDisp" style="margin-top:8px" class="small muted"></div>
+      </div>
+    </div>
+  </div>`;
+  $('mainContent').innerHTML = html;
+  // bind buttons
+  $('swStart').addEventListener('click', ()=>{ if(TIMER.sw) return; TIMER.swStart = Date.now() - (TIMER.swElapsed || 0); TIMER.sw = setInterval(()=>{ TIMER.swElapsed = Date.now() - TIMER.swStart; $('swDisp').innerText = formatTimeMs(TIMER.swElapsed); },200);});
+  $('swStop').addEventListener('click', ()=>{ if(TIMER.sw) clearInterval(TIMER.sw); TIMER.sw=null; });
+  $('swReset').addEventListener('click', ()=>{ if(TIMER.sw) clearInterval(TIMER.sw); TIMER.sw=null; TIMER.swElapsed=0; $('swDisp').innerText='00:00'; });
+  $('startEmom').addEventListener('click', ()=>{ startEMOM_custom(Number($('emomVal').value||60)); });
+  $('stopEmom').addEventListener('click', ()=>{ if(TIMER.emom) clearInterval(TIMER.emom); TIMER.emom=null; $('emamDisp').innerText='EMOM detenido';});
+  $('startAmrap').addEventListener('click', ()=>{ startAMRAP_custom(Number($('amrapVal').value||300)); });
+  $('stopAmrap').addEventListener('click', ()=>{ if(TIMER.amrap) clearInterval(TIMER.amrap); TIMER.amrap=null; $('emamDisp').innerText='AMRAP detenido';});
+}
+
+function startEMOM_custom(sec){
+  if(TIMER.emom) clearInterval(TIMER.emom);
+  let next = Date.now() + sec*1000;
+  let round = 0;
+  TIMER.emom = setInterval(()=>{
+    const now = Date.now();
+    if(now >= next){ round++; notify(`EMOM: ronda ${round}`); next += sec*1000; }
+    const rem = Math.max(0, Math.round((next - now)/1000));
+    $('emamDisp').innerText = `Ronda ${round} · restante ${rem}s`;
+  },200);
+}
+function startAMRAP_custom(dur){
+  if(TIMER.amrap) clearInterval(TIMER.amrap);
+  const start = Date.now();
+  TIMER.amrap = setInterval(()=>{
+    const now = Date.now(); const el = Math.floor((now - start)/1000); const rem = Math.max(0, dur - el);
+    $('emamDisp').innerText = `AMRAP · ${el}s / ${dur}s`;
+    if(rem === 0){ clearInterval(TIMER.amrap); TIMER.amrap=null; notify('AMRAP finalizado'); recordSession('amrap', dur); }
+  },200);
+}
+
+/* ---------------- Planner ---------------- */
+function renderPlanner(){
+  const user = state.user || 'Invitado';
+  const plan = state.planner[user] || {};
+  const today = new Date();
+  const days = Array.from({length:7}, (_,i)=>{ const d = new Date(); d.setDate(today.getDate()+i); return d; });
+  let html = `<div class="card"><div style="font-weight:800">Planificador semanal</div><div style="margin-top:10px" class="weekGrid" id="weekGrid">`;
+  days.forEach(d=>{
+    const iso = d.toISOString().slice(0,10);
+    const label = d.toLocaleDateString(undefined,{weekday:'short',day:'numeric'});
+    const n = plan[iso] || '';
+    html += `<div style="min-height:90px;padding:8px;border-radius:10px;border:1px dashed rgba(255,255,255,0.03);background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent)"><div style="font-weight:700">${label}</div><div id="slot_${iso}">${n?`<div class="routineChip">${n}</div>`:''}</div><div style="margin-top:8px"><button class="btn ghost" onclick="promptAssign('${iso}')">Asignar</button></div></div>`;
+  });
+  html += `</div><div style="margin-top:8px"><input id="plannerName" placeholder="Nombre rutina" /><button class="btn" style="margin-top:8px" onclick="assignToday()">Asignar hoy</button></div></div>`;
+  $('mainContent').innerHTML = html;
+}
+function promptAssign(iso){
+  const val = prompt('Asignar rutina para '+iso+' (nombre)');
+  if(val === null) return;
+  const user = state.user || 'Invitado';
+  if(!state.planner[user]) state.planner[user] = {};
+  if(val.trim()==='') delete state.planner[user][iso]; else state.planner[user][iso] = val.trim();
+  persist(); renderPlanner();
+}
+function assignToday(){
+  const val = $('plannerName').value.trim(); if(!val) return alert('Escribe nombre');
+  const user = state.user || 'Invitado';
+  const iso = new Date().toISOString().slice(0,10);
+  if(!state.planner[user]) state.planner[user] = {};
+  state.planner[user][iso] = val; persist(); renderPlanner();
+}
+
+/* ---------------- Gamification / badges ---------------- */
+const BADGES_META = [
+  {id:'first',title:'Primer entrenamiento',desc:'Completaste tu primera sesión'},
+  {id:'streak7',title:'7 días seguidos',desc:'Entrenaste 7 días consecutivos'},
+  {id:'anomalia',title:'Anomalia',desc:'Haz algo extraordinario'}
+];
+function renderGamify(){
+  const earned = Object.keys(state.badges).length;
+  let html = `<div class="card"><div style="font-weight:800">Gamificación</div><div class="small" style="margin-top:6px">Insignias y logros</div><div style="margin-top:12px" class="col-3">`;
+  BADGES_META.forEach(b=>{
+    const has = state.badges[b.id];
+    html += `<div class="card" style="text-align:center"><div style="font-size:32px">🏅</div><div style="font-weight:800">${b.title}</div><div class="small" style="margin-top:6px">${b.desc}</div><div style="margin-top:8px">${has?'<div class="small">Ganada</div>':'<button class="btn" onclick="claimBadge(\\'${b.id}\\')">Intentar</button>'}</div></div>`;
+  });
+  html += `</div></div>`;
+  $('mainContent').innerHTML = html;
+}
+function claimBadge(id){
+  // simple: grant immediately (could add checks)
+  state.badges[id] = true; persist(); notify('Insignia obtenida: '+id); renderGamify();
+}
+
+/* ---------------- History & Sessions ---------------- */
+function renderHistory(){
+  let html = `<div class="card"><div style="font-weight:800">Historial</div><div class="small" style="margin-top:6px">Últimas sesiones</div>`;
+  const h = state.sessions.slice().reverse().slice(0,50);
+  h.forEach(s=>{
+    html += `<div class="card" style="margin-top:8px"><div style="display:flex;justify-content:space-between"><div>${new Date(s.ts).toLocaleString()}</div><div class="small">${s.duration || '—'} ${s.type || ''}</div></div></div>`;
+  });
+  html += `</div>`;
+  $('mainContent').innerHTML = html;
+}
+
+function recordSession(type,duration){
+  const user = state.user || 'Invitado';
+  state.sessions.push({user,type,duration:duration||0,ts:Date.now()});
+  persist();
+}
+
+/* ---------------- Test level ---------------- */
+const TEST_Q = [
+  {q:'Dominadas (completas)?',opts:['0-2','3-6','7+'],id:'t1'},
+  {q:'Handstand (pared)?',opts:['0s','10-30s','30s+'],id:'t2'},
+  {q:'Muscle-up?',opts:['No','Asistido','Sí'],id:'t3'}
+];
+function renderTest(){
+  let html = `<div class="card"><div style="font-weight:800">Test nivel</div><div id="testArea" style="margin-top:8px">`;
+  TEST_Q.forEach((t,i)=>{
+    html += `<div style="margin-top:8px"><div class="small">${t.q}</div>${t.opts.map((o,j)=>`<div><label><input type="radio" name="q${i}" value="${j}" /> ${o}</label></div>`).join('')}</div>`;
+  });
+  html += `<div style="margin-top:10px"><button class="btn" id="finishTestBtn">Finalizar</button></div></div></div>`;
+  $('mainContent').innerHTML = html;
+  $('finishTestBtn').addEventListener('click', finishTest);
+}
+function finishTest(){
+  const answers = [];
+  for(let i=0;i<TEST_Q.length;i++){
+    const v = document.querySelector(`input[name=q${i}]:checked`);
+    answers.push(v ? v.value : null);
+  }
+  let score=0;
+  if(answers[0]==='1') score+=1; if(answers[0]==='2') score+=2;
+  if(answers[1]==='1') score+=1; if(answers[1]==='2') score+=2;
+  if(answers[2]==='1') score+=1; if(answers[2]==='2') score+=2;
+  const level = score<=2 ? 'Principiante' : score<=4 ? 'Intermedio' : 'Avanzado';
+  const rec = level==='Avanzado' ? 'Brazos Avanzado' : level==='Intermedio' ? 'Espalda Fuerte' : 'Core Trabajo';
+  // save recommendation
+  if(!state.users[state.user]) state.users[state.user] = {reps:{},rutinas:{}};
+  state.users[state.user].recommended = rec; persist();
+  showModal('Resultado', `<div style="font-weight:800">Nivel: ${level}</div><div class="small" style="margin-top:6px">Rutina recomendada: ${rec}</div>`);
+}
+
+/* ---------------- Utilities: routines listing & view ---------------- */
+function viewRoutine(enc){
+  const name = decodeURIComponent(enc);
+  const r = ROUTINES_PRESET.find(x=>x.nombre===name);
+  if(!r) { alert('Rutina no encontrada'); return; }
+  let html = `<div class="card"><div style="font-weight:800">${r.nombre}</div><table><tr><th>Ejercicio</th><th>Series</th><th>Reps</th><th>Descanso</th></tr>`;
+  r.ejercicios.forEach(e=> html += `<tr><td>${e.name}</td><td>${e.series}</td><td>${e.reps}</td><td>${e.descanso || '—'}s</td></tr>`);
+  html += `</table><div style="margin-top:8px"><button class="btn" onclick="markRoutine('${encodeURIComponent(r.nombre)}')">Hecho</button></div></div>`;
+  $('mainContent').innerHTML = html;
+}
+function markRoutine(enc){
+  const name = decodeURIComponent(enc); const user = state.user || 'Invitado';
+  if(!state.users[user]) state.users[user] = {reps:{},rutinas:{}};
+  state.users[user].rutinas[name] = (state.users[user].rutinas[name] || 0) + 1;
+  if(state.users[user].rutinas[name] > 100) state.users[user].rutinas[name] = 100;
+  persist();
+  alert('Rutina registrada');
+  renderView('rutinas'); // if exist, but safe
+}
+
+/* ---------------- Helpers: scores, rank mapping ---------------- */
+function calcUserScore(user){
+  if(!state.users[user]) return 0;
+  let totalReps = 0;
+  for(const r in state.users[user].reps) totalReps += Number(state.users[user].reps[r] || 0);
+  let rutCount = 0;
+  for(const r in (state.users[user].rutinas || {})) rutCount += state.users[user].rutinas[r] || 0;
+  const score = totalReps + rutCount * 5 + (Object.keys(state.skills || {}).length * 10);
+  return Math.round(score);
+}
+function scoreToRank(score){
+  // map score ranges to ranks (tweakable)
+  const thresholds = [0, 50, 150, 350, 700, 1200, 2000, 3500, 6000, 10000, 20000];
+  for(let i=thresholds.length-1;i>=0;i--){
+    if(score >= thresholds[i]) return RANKS[i];
+  }
+  return RANKS[0];
+}
+
+/* ---------------- Helper: weekly minutes & next planned ---------------- */
+function weeklyMinutes(user){
+  if(!user) return 0;
+  const now = Date.now(); const week = 7*24*3600*1000;
+  return state.sessions.filter(s=>s.user===user && (now - s.ts) < week).reduce((sum, s)=> sum + (s.duration || 0), 0);
+}
+function nextPlanned(user){
+  const plan = state.planner[user] || {}; const today = new Date().toISOString().slice(0,10);
+  return plan[today] || null;
+}
+
+/* ---------------- Small utilities: modal, speak, vibrate, notify ---------------- */
+function speak(text){ if('speechSynthesis' in window){ const msg = new SpeechSynthesisUtterance(text); msg.lang='es-ES'; speechSynthesis.cancel(); speechSynthesis.speak(msg); } }
+function vibrate(ms){ if(navigator.vibrate) navigator.vibrate(ms); }
+function notify(text){ speak(text); vibrate(120); const n = document.createElement('div'); n.className='card'; n.style.position='fixed'; n.style.right='18px'; n.style.bottom='18px'; n.style.zIndex=11000; n.style.padding='8px'; n.innerText = text; document.body.appendChild(n); setTimeout(()=>{ if(n.parentElement) n.parentElement.removeChild(n); },2000); }
+
+/* ---------------- Routine generator helper to avoid ReferenceError (renderRoutine) ---------------- */
+function renderRoutine(list){
+  // Accepts list of {name,reps,series} or strings
+  const container = $('autoRoutineUI') || null;
+  const html = (Array.isArray(list) ? list : []).map((it,idx)=> {
+    if(typeof it === 'string') return `<div class="card">${idx+1}. ${it}</div>`;
+    return `<div class="card">${idx+1}. ${it.name} — ${it.series || ''} x ${it.reps || ''}</div>`;
+  }).join('');
+  if(container) container.innerHTML = html;
+  else showModal('Rutina generada', html || '<div>No hay ejercicios</div>');
+}
+
+/* ---------------- Quick EMOM helper safe ---------------- */
+function startEMOM(rounds=5,every=60){
+  // creates quick display area if needed
+  if(window._anomaly_emom){ clearInterval(window._anomaly_emom.interval); window._anomaly_emom = null; }
+  let display = document.getElementById('emomQuickDisp');
+  if(!display){ display = document.createElement('div'); display.id='emomQuickDisp'; display.className='card'; $('mainContent').appendChild(display); }
+  let current = 0;
+  function startRound(){
+    current++;
+    notify(`EMOM: ronda ${current}/${rounds}`);
+    let left = every;
+    display.innerHTML = `<div style="font-weight:800">Ronda ${current}/${rounds}</div><div class="small">Tiempo restante: <span id="emom_rem">${left}</span>s</div>`;
+    window._anomaly_emom = { interval: setInterval(()=>{
+      left--; const s = document.getElementById('emom_rem'); if(s) s.innerText = left;
+      if(left <= 0){ clearInterval(window._anomaly_emom.interval); window._anomaly_emom = null;
+        if(current < rounds) startRound(); else { notify('EMOM completado'); recordSession('emom', rounds * every); }
+      }
+    },1000)};
+  }
+  startRound();
+}
+
+/* ---------------- Profile & login modal ---------------- */
+function openLoginModal(){
+  const html = `<div style="display:flex;flex-direction:column;gap:8px"><input id="loginUser" placeholder="Usuario (min 3)" /><input id="loginPass" placeholder="Contraseña" type="password" /><div style="display:flex;gap:8px"><button class="btn" id="loginSubmit">Entrar</button><button class="btn ghost" id="createDemo">Crear demo</button></div><div class="small muted" style="margin-top:6px">Credenciales locales (demo)</div></div>`;
+  showModal('Iniciar sesión / Registrar', html);
+  $('loginSubmit').addEventListener('click', ()=>{
+    const u = $('loginUser').value.trim(), p = $('loginPass').value.trim();
+    if(u.length < 3 || p.length < 3) return alert('Usuario y contraseña mínimo 3 caracteres');
+    const creds = state.creds || {};
+    if(creds[u] && creds[u] === p){ state.user = u; localStorage.setItem('anomaly_user', u); closeModal(); notify('Bienvenido '+u); renderInicio(); }
+    else if(!creds[u]){ // register quickly
+      creds[u] = p; state.creds = creds; state.users[u] = {reps:{},rutinas:{}}; EXERCISES.forEach(e=> state.users[u].reps[e.id]=0); ROUTINES_PRESET.forEach(r=> state.users[u].rutinas[r.nombre]=0); persist(); state.user = u; localStorage.setItem('anomaly_user', u); closeModal(); notify('Cuenta creada y logueada: '+u); renderInicio(); }
+    else alert('Credenciales incorrectas');
+  });
+  $('createDemo').addEventListener('click', ()=>{ state.user = 'demo'; localStorage.setItem('anomaly_user','demo'); closeModal(); notify('Cuenta demo'); renderInicio();});
+}
+
+function showProfile(){
+  const user = state.user || 'Invitado'; const score = calcUserScore(user); const rank = scoreToRank(score);
+  let html = `<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:800">${user}</div><div class="small">Rango: <strong>${rank}</strong></div></div><div><div class="avatar">${(user||'I')[0]}</div></div></div>`;
+  html += `<div style="margin-top:12px"><div class="small">Puntuación: ${score}</div><div style="margin-top:8px"><button class="btn" onclick="exportData()">Exportar datos</button><button class="btn ghost" style="margin-left:8px" onclick="logout()">Cerrar sesión</button></div></div>`;
+  showModal('Perfil', html);
+}
+function exportData(){
+  const data = {state};
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'anomaly_backup.json'; a.click(); URL.revokeObjectURL(url);
+}
+function logout(){ state.user = 'Invitado'; localStorage.setItem('anomaly_user','Invitado'); persist(); closeModal(); renderInicio(); }
+
+/* ---------------- Utility: view routine from index (if called elsewhere) ---------------- */
+function openRoutineByName(name){
+  const r = ROUTINES_PRESET.find(x=>x.nombre===name);
+  if(r) { viewRoutine(encodeURIComponent(r.nombre)); }
+}
+
+/* ---------------- small helpers to avoid missing functions --------------- */
+function notifyIfNeeded(){ /* placeholder */ }
+
+/* ---------------- Init ---------------- */
+window.addEventListener('load', ()=>{
+  renderInicio();
+});
+
+</script>
+</body>
+</html>
